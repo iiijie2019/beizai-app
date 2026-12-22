@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2E9E5B"/>
+      <stop offset="1" stop-color="#1B7A43"/>
+    </linearGradient>
+  </defs>
+  <circle cx="100" cy="100" r="96" fill="url(#bg)"/>
+  <circle cx="100" cy="100" r="96" fill="none" stroke="#145C32" stroke-width="3"/>
+  <g fill="#FFFFFF">
+    <circle cx="68" cy="52" r="17"/>
+    <circle cx="132" cy="52" r="17"/>
+    <circle cx="68" cy="52" r="9" fill="#1B7A43"/>
+    <circle cx="132" cy="52" r="9" fill="#1B7A43"/>
+  </g>
+  <ellipse cx="100" cy="98" rx="52" ry="48" fill="#F5E6C8"/>
+  <ellipse cx="100" cy="118" rx="30" ry="24" fill="#FFF8EC"/>
+  <circle cx="80" cy="92" r="6" fill="#2B2B2B"/>
+  <circle cx="120" cy="92" r="6" fill="#2B2B2B"/>
+  <ellipse cx="100" cy="110" rx="9" ry="7" fill="#3A2A1A"/>
+  <path d="M92 122 Q100 130 108 122" fill="none" stroke="#3A2A1A" stroke-width="3" stroke-linecap="round"/>
+  <path d="M58 148 Q100 176 142 148 L142 168 Q100 190 58 168 Z" fill="#E07B39"/>
+  <rect x="72" y="152" width="56" height="20" rx="6" fill="#C6632B"/>
+  <rect x="92" y="146" width="16" height="10" rx="3" fill="#F0A868"/>
+</svg>

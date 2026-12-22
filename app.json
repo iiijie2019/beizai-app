@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "背仔熊",
+    "slug": "beizai-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/logo.png",
+    "userInterfaceStyle": "light",
+    "scheme": "beizai",
+    "plugins": [
+      "expo-router",
+      "expo-location",
+      "expo-image-picker",
+      [
+        "react-native-vision-camera",
+        {
+          "cameraPermission": "背仔熊需要使用相机帮你记录旅途照片"
+        }
+      ],
+      "expo-web-browser"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.beizai.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "背仔熊需要获取你的位置以显示地图和记录轨迹",
+        "NSCameraUsageDescription": "背仔熊需要使用相机帮你记录旅途照片"
+      }
+    },
+    "android": {
+      "package": "com.beizai.app",
+      "permissions": [
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.CAMERA"
+      ]
+    },
+    "extra": {
+      "router": {},
+      "apiBaseUrl": "http://localhost:3000",
+      "amapKey": "在这里填你的高德地图Key"
+    }
+  }
+}
