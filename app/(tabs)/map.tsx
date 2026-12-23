@@ -5,6 +5,7 @@ import {
 import { WebView } from 'react-native-webview';
 const WebViewAny = WebView as any;
 import * as Location from 'expo-location';
+import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import { reverseGeocode } from '../../src/services/amap';
@@ -22,6 +23,7 @@ const getKey = () => (Constants as any).expoConfig?.extra?.amapKey || '';
 
 export default function MapScreen() {
   const webRef = useRef<any>(null);
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const [center, setCenter] = useState({ latitude: 30.2741, longitude: 120.1551 });
   const [accuracy, setAccuracy] = useState<number | null>(null);
@@ -140,6 +142,7 @@ export default function MapScreen() {
         <ToolButton icon="⟳" label="刷新" onPress={() => webRef.current?.reload()} />
         <ToolButton icon="◈" label="查位置" onPress={() => lookup()} />
         <ToolButton icon="◌" label="准星" onPress={() => lookup()} />
+        <ToolButton icon="◇" label="MapLibre" onPress={() => router.push('/maplibre-preview')} />
       </View>
 
       {/* 中心准星：点击查询目标位置 */}

@@ -17,7 +17,8 @@
           "cameraPermission": "背仔熊需要使用相机帮你记录旅途照片"
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      "@maplibre/maplibre-react-native"
     ],
     "ios": {
       "supportsTablet": true,
@@ -38,7 +39,8 @@
     "extra": {
       "router": {},
       "apiBaseUrl": "http://192.168.131.168:3000",
-      "amapKey": "在这里填你的高德地图Key"
+      "amapKey": "在这里填你的高德地图Key",
+      "tiandituKey": "请到天地图开放平台自行申请Key并替换此占位符"
     }
   }
 }

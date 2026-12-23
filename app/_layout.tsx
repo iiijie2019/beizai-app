@@ -6,11 +6,13 @@ import { useAppStore } from '../src/store/useAppStore';
 import Toast from '../src/components/Toast';
 
 export default function RootLayout() {
+  const loadMessages = useAppStore((s) => s.loadMessages);
   const loadTracks = useAppStore((s) => s.loadTracks);
   const loadPresets = useAppStore((s) => s.loadPresets);
   const loadProfile = useAppStore((s) => s.loadProfile);
 
   useEffect(() => {
+    loadMessages();
     loadTracks();
     loadPresets();
     loadProfile();
@@ -35,6 +37,7 @@ export default function RootLayout() {
         <Stack.Screen name="settings/profile" options={{ title: '修改资料', headerShown: true }} />
         <Stack.Screen name="settings/about" options={{ title: '关于背仔熊', headerShown: true }} />
         <Stack.Screen name="track/[id]" options={{ title: '轨迹详情', headerShown: true }} />
+        <Stack.Screen name="maplibre-preview" options={{ title: 'MapLibre 预览', headerShown: true }} />
       </Stack>
     </SafeAreaProvider>
   );
