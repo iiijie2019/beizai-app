@@ -37,7 +37,7 @@
     },
     "extra": {
       "router": {},
-      "apiBaseUrl": "http://localhost:3000",
+      "apiBaseUrl": "http://192.168.131.168:3000",
       "amapKey": "在这里填你的高德地图Key"
     }
   }

@@ -13,7 +13,7 @@ export interface TripRequirement {
 }
 
 /** AI 返回的消息类型 */
-export type MessageType = 'text' | 'choice' | 'result';
+export type MessageType = 'text' | 'choice' | 'result' | 'info';
 
 export interface TextPayload {
   text: string;
@@ -46,10 +46,31 @@ export interface ResultPayload {
   days: DayPlan[];
   tips: string[];
 }
+export interface WeatherDay {
+  date: string;
+  desc: string;
+  maxTemp: number;
+  minTemp: number;
+  rainProb: number;
+}
+export interface HolidayHit {
+  name: string;
+  start: string;
+  end: string;
+  tollFree: boolean;
+}
+export interface InfoPayload {
+  dateRange: string;
+  destination: string;
+  weather: { available: boolean; note?: string; days: WeatherDay[] };
+  holidays: HolidayHit[];
+  tollFree: { applies: boolean; summary: string };
+  summaryLines?: string[];
+}
 export interface ChatMessage {
   id: string;
   type: MessageType;
-  payload: TextPayload | ChoicePayload | ResultPayload;
+  payload: TextPayload | ChoicePayload | ResultPayload | InfoPayload;
   role: 'user' | 'assistant';
   time: number;
   chosen?: string;

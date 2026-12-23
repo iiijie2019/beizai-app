@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAppStore } from '../src/store/useAppStore';
+import Toast from '../src/components/Toast';
 
 export default function RootLayout() {
   const loadTracks = useAppStore((s) => s.loadTracks);
@@ -18,6 +19,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
+      <Toast />
       <Stack
         screenOptions={{
           headerShown: false,

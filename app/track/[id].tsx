@@ -1,11 +1,56 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import React, { useEffect } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Share } from 'react-native';
+import { useLocalSearchParams, useNavigation } from 'expo-router';
 import { useAppStore } from '../../src/store/useAppStore';
+import { TrackRecord } from '../../src/types';
+
+/** 把轨迹格式化成适合发微信的纯文本 */
+function buildShareText(track: TrackRecord): string {
+  const lines: string[] = [
+    `🐻 背仔熊 · 旅行路线`,
+    `《${track.title}》`,
+  ];
+  if (track.summary) lines.push(track.summary);
+  lines.push(`${track.travelMode || '出行'} · ${track.totalDays || track.days?.length || 0} 天 · ${track.date || ''}`.trim());
+  lines.push('');
+
+  (track.days || []).forEach((d, idx) => {
+    lines.push(`【第 ${idx + 1} 天】${d.theme || ''}`);
+    (d.activities || []).forEach((a) => {
+      const bits = [a.time, a.name, a.duration].filter(Boolean).join('  ');
+      lines.push(`  ${bits}`);
+      if (a.location) lines.push(`    📍 ${a.location}`);
+    });
+    lines.push('');
+  });
+
+  if (track.tips?.length) {
+    lines.push('💡 出行提示');
+    track.tips.forEach((t) => lines.push(`  · ${t}`));
+    lines.push('');
+  }
+  lines.push('—— 来自「背仔熊」旅途规划师');
+  return lines.join('\n');
+}
 
 export default function TrackDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const navigation = useNavigation<any>();
   const track = useAppStore((s) => s.tracks.find((t) => t.id === id));
+
+  useEffect(() => {
+    if (!track) return;
+    navigation.setOptions({
+      headerRight: () => (
+        <TouchableOpacity
+          style={styles.shareBtn}
+          onPress={() => Share.share({ title: track.title, message: buildShareText(track) }).catch(() => {})}
+        >
+          <Text style={styles.shareBtnText}>分享</Text>
+        </TouchableOpacity>
+      ),
+    });
+  }, [navigation, track]);
 
   if (!track) {
     return <View style={styles.center}><Text>轨迹不存在或已被删除</Text></View>;
@@ -21,10 +66,10 @@ export default function TrackDetailScreen() {
         <Text style={styles.meta}>{track.date}</Text>
       </View>
 
-      {track.days.map((d) => (
-        <View key={d.day} style={styles.dayCard}>
-          <Text style={styles.dayTitle}>第 {d.day} 天 · {d.theme}</Text>
-          {d.activities.map((a, i) => (
+      {(track.days || []).map((d, idx) => (
+        <View key={`${d.day}-${idx}`} style={styles.dayCard}>
+          <Text style={styles.dayTitle}>第 {idx + 1} 天 · {d.theme}</Text>
+          {(d.activities || []).map((a, i) => (
             <View key={i} style={styles.activity}>
               <View style={styles.timeBadge}><Text style={styles.timeText}>{a.time}</Text></View>
               <View style={styles.activityBody}>
@@ -52,6 +97,8 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F7F9F8' },
   content: { padding: 16 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  shareBtn: { marginRight: 12, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: '#E6F4EA', borderRadius: 14 },
+  shareBtnText: { color: '#1B7A43', fontSize: 13, fontWeight: '600' },
   title: { fontSize: 22, fontWeight: '600', color: '#222' },
   summary: { fontSize: 14, color: '#666', marginTop: 8, lineHeight: 21 },
   metaRow: { flexDirection: 'row', gap: 10, marginTop: 12 },

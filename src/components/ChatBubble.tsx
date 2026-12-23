@@ -5,10 +5,13 @@ import {
   TextPayload,
   ChoicePayload,
   ResultPayload,
+  InfoPayload,
 } from '../types';
 
 interface Props {
   message: ChatMessage;
+  /** 只有最新一条 choice 可交互，历史 choice 一律禁用防连点 */
+  choiceInteractive?: boolean;
   onChoice?: (value: string, label: string) => void;
   onImport?: (payload: ResultPayload) => void;
 }
@@ -17,7 +20,7 @@ interface Props {
  * 兜底：若 payload.text 里其实是一段 JSON 字符串（后端降级或模型异常导致），
  * 尝试解析还原成结构化消息，避免把原始 JSON 直接显示给用户。
  */
-function normalizeMessage(message: ChatMessage): ChatMessage {
+export function normalizeMessage(message: ChatMessage): ChatMessage {
   const p: any = message.payload;
   if (!p || typeof p.text !== 'string') return message;
   const t = p.text.trim();
@@ -65,22 +68,31 @@ export default function ChatBubble(props: Props) {
 
   if (message.type === 'choice') {
     const p = message.payload as ChoicePayload;
+    const canPick = props.choiceInteractive !== false && !message.chosen;
     return (
       <View style={styles.aiRow}>
         <View style={styles.avatar}><Text style={styles.avatarText}>🐻</Text></View>
         <View style={[styles.aiBubble, styles.choiceBubble]}>
           <Text style={styles.aiText}>{p.question}</Text>
           <View style={styles.optionsWrap}>
-            {(p.options || []).map((opt) => {
+            {(p.options || []).map((opt, idx) => {
               const chosen = message.chosen === opt.value;
               return (
                 <TouchableOpacity
-                  key={opt.value}
-                  style={[styles.optionBtn, chosen && styles.optionBtnChosen]}
-                  onPress={() => !chosen && onChoice?.(opt.value, opt.label)}
-                  disabled={!!chosen}
+                  key={`${opt.value}-${idx}`}
+                  style={[
+                    styles.optionBtn,
+                    chosen && styles.optionBtnChosen,
+                    !canPick && !chosen && styles.optionBtnDisabled,
+                  ]}
+                  onPress={() => canPick && onChoice?.(opt.value, opt.label)}
+                  disabled={!canPick}
                 >
-                  <Text style={[styles.optionText, chosen && styles.optionTextChosen]}>
+                  <Text style={[
+                    styles.optionText,
+                    chosen && styles.optionTextChosen,
+                    !canPick && !chosen && styles.optionTextDisabled,
+                  ]}>
                     {chosen ? `✓ ${opt.label}` : opt.label}
                   </Text>
                 </TouchableOpacity>
@@ -107,8 +119,8 @@ export default function ChatBubble(props: Props) {
             <Text style={styles.meta}>📅 {p.totalDays} 天</Text>
             <Text style={styles.meta}>🗺️ {p.days?.length || 0} 段行程</Text>
           </View>
-          {(p.days || []).slice(0, 2).map((d) => (
-            <View key={d.day} style={styles.dayPreview}>
+          {(p.days || []).slice(0, 2).map((d, idx) => (
+            <View key={`${d.day}-${idx}`} style={styles.dayPreview}>
               <Text style={styles.dayTitle}>第 {d.day} 天 · {d.theme}</Text>
               {(d.activities || []).slice(0, 3).map((a, i) => (
                 <Text key={i} style={styles.activity}>  {a.time}  {a.name}</Text>
@@ -121,6 +133,49 @@ export default function ChatBubble(props: Props) {
           <TouchableOpacity style={styles.importBtn} onPress={() => onImport?.(p)}>
             <Text style={styles.importBtnText}>＋ 导入到轨迹列表</Text>
           </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
+
+  if (message.type === 'info') {
+    const p = message.payload as InfoPayload;
+    return (
+      <View style={styles.aiRow}>
+        <View style={styles.avatar}><Text style={styles.avatarText}>🐻</Text></View>
+        <View style={[styles.aiBubble, styles.infoBubble]}>
+          <Text style={styles.infoTitle}>🗓️ 出行参考 · {p.dateRange}</Text>
+
+          <View style={styles.infoSection}>
+            <Text style={styles.infoLabel}>🌤️ 天气</Text>
+            {p.weather?.available && p.weather.days?.length ? (
+              p.weather.days.map((d, i) => (
+                <Text key={`${d.date}-${i}`} style={styles.infoLine}>
+                  {d.date.slice(5)}  {d.desc}  {d.minTemp}~{d.maxTemp}℃  降水 {d.rainProb}%
+                </Text>
+              ))
+            ) : (
+              <Text style={styles.infoMuted}>{p.weather?.note || '暂无天气预报'}</Text>
+            )}
+          </View>
+
+          <View style={styles.infoSection}>
+            <Text style={styles.infoLabel}>📅 节假日</Text>
+            {p.holidays?.length ? (
+              p.holidays.map((h, i) => (
+                <Text key={`${h.name}-${h.start}-${i}`} style={styles.infoLine}>
+                  {h.name}  {h.start} ~ {h.end}  {h.tollFree ? '（高速免费）' : '（高速不免费）'}
+                </Text>
+              ))
+            ) : (
+              <Text style={styles.infoMuted}>不涉及法定节假日</Text>
+            )}
+          </View>
+
+          <View style={styles.infoSection}>
+            <Text style={styles.infoLabel}>🚗 高速通行</Text>
+            <Text style={styles.infoLine}>{p.tollFree?.summary}</Text>
+          </View>
         </View>
       </View>
     );
@@ -151,8 +206,10 @@ const styles = StyleSheet.create({
   optionsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   optionBtn: { paddingVertical: 7, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: '#1B7A43' },
   optionBtnChosen: { backgroundColor: '#1B7A43' },
+  optionBtnDisabled: { borderColor: '#DDD', backgroundColor: '#F7F7F7' },
   optionText: { color: '#1B7A43', fontSize: 13 },
   optionTextChosen: { color: '#FFF' },
+  optionTextDisabled: { color: '#AAA' },
   resultBubble: { borderColor: '#F0C36D', backgroundColor: '#FFFDF7' },
   resultHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   resultTitle: { fontSize: 16, fontWeight: '600', color: '#222', flexShrink: 1 },
@@ -167,4 +224,10 @@ const styles = StyleSheet.create({
   more: { fontSize: 12, color: '#999', marginTop: 6 },
   importBtn: { marginTop: 12, backgroundColor: '#1B7A43', padding: 10, borderRadius: 10, alignItems: 'center' },
   importBtnText: { color: '#FFF', fontSize: 13, fontWeight: '500' },
+  infoBubble: { backgroundColor: '#F2F8FF', borderColor: '#C9DFF5' },
+  infoTitle: { fontSize: 14, fontWeight: '600', color: '#1F5C99', marginBottom: 8 },
+  infoSection: { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#DCEBFA' },
+  infoLabel: { fontSize: 12, fontWeight: '600', color: '#2C6BA8', marginBottom: 4 },
+  infoLine: { fontSize: 12, color: '#444', lineHeight: 19 },
+  infoMuted: { fontSize: 12, color: '#8899AA', lineHeight: 18 },
 });

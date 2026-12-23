@@ -43,6 +43,11 @@ interface AppState {
   profile: UserProfile;
   updateProfile: (p: Partial<UserProfile>) => void;
   loadProfile: () => Promise<void>;
+
+  // 全局轻提示
+  toast: string | null;
+  showToast: (text: string, duration?: number) => void;
+  hideToast: () => void;
 }
 
 async function save(key: string, value: any) {
@@ -68,6 +73,15 @@ export const useAppStore = create<AppState>((set, get) => ({
   tracks: [],
   presets: [],
   profile: DEFAULT_PROFILE,
+  toast: null,
+
+  showToast: (text, duration = 2200) => {
+    set({ toast: text });
+    const prev = (globalThis as any).__beizaiToastTimer;
+    if (prev) clearTimeout(prev);
+    (globalThis as any).__beizaiToastTimer = setTimeout(() => set({ toast: null }), duration);
+  },
+  hideToast: () => set({ toast: null }),
 
   addMessage: (m) => {
     set((s) => ({ messages: [...s.messages, m] }));

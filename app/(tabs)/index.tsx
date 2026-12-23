@@ -7,7 +7,7 @@ import type { ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { generateRoute } from '../../src/services/api';
 import { useAppStore } from '../../src/store/useAppStore';
-import ChatBubble from '../../src/components/ChatBubble';
+import ChatBubble, { normalizeMessage } from '../../src/components/ChatBubble';
 import { TRAVEL_MODES } from '../../src/constants';
 import { ChatMessage, ResultPayload, TravelMode } from '../../src/types';
 
@@ -15,31 +15,48 @@ const uid = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
 export default function HomeScreen() {
   const {
-    messages, addMessage, requirement, updateRequirement,
-    loading, setLoading, addTrack,
+    messages, addMessage, setMessages, requirement, updateRequirement,
+    loading, setLoading, addTrack, showToast,
   } = useAppStore();
 
   const [input, setInput] = useState('');
   const scrollRef = useRef<ScrollViewInstance>(null);
+  // 同步锁：React state 更新是异步的，连点时必须用 ref 立即拦住第二次请求
+  const sendingRef = useRef(false);
   const insets = useSafeAreaInsets();
+
+  // 只有最新一条 choice 可点击，历史 choice 一律禁用
+  const lastChoiceId = [...messages]
+    .reverse()
+    .find((m) => normalizeMessage(m).type === 'choice')?.id;
 
   useEffect(() => {
     const timer = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
     return () => clearTimeout(timer);
   }, [messages.length, loading]);
 
-  const send = async (overrideInput?: string) => {
+  const send = async (overrideInput?: string, options?: { skipUserMessage?: boolean }) => {
+    if (sendingRef.current || loading) return;
     const text = (overrideInput ?? input).trim();
     if (!text && !Object.keys(requirement).length) return;
-    setInput('');
+    sendingRef.current = true;
+    if (overrideInput === undefined) setInput('');
 
-    addMessage({ id: uid(), type: 'text', payload: { text: text || '帮我生成路线' }, role: 'user', time: Date.now() });
+    // 选项点击时由 handleChoice 已添加一条用户气泡，这里不再重复添加
+    if (!options?.skipUserMessage) {
+      addMessage({ id: uid(), type: 'text', payload: { text: text || '帮我生成路线' }, role: 'user', time: Date.now() });
+    }
     setLoading(true);
     try {
-      const history = messages.slice(-8).map((m) => ({
-        role: m.role,
-        content: m.type === 'text' ? String((m.payload as any).text) : JSON.stringify(m.payload),
-      }));
+      // 只把纯文本对话传给后端，避免 choice/result 的 JSON 结构污染模型上下文
+      const latest = useAppStore.getState().messages;
+      const history = latest.slice(-8)
+        .filter((m) => m.type === 'text')
+        .map((m) => ({
+          role: m.role,
+          content: String((m.payload as any)?.text || ''),
+        }))
+        .filter((m) => m.content);
       const data = await generateRoute({ requirement, history, userInput: text });
 
       data.forEach((msg, i) => {
@@ -55,11 +72,15 @@ export default function HomeScreen() {
         payload: { text: `抱歉，请求失败了：${e.message}。请确认后端已启动，且 DeepSeek Key 已配置。` },
       });
     } finally {
+      sendingRef.current = false;
       setLoading(false);
     }
   };
 
   const handleChoice = (value: string, label: string) => {
+    // 连点保护：请求进行中直接忽略，避免并发打后端导致报错
+    if (sendingRef.current || loading) return;
+
     const fieldMap: Record<string, keyof typeof requirement> = {
       '自驾游': 'travelMode', '公共交通': 'travelMode', '骑行': 'travelMode', '徒步': 'travelMode',
     };
@@ -69,9 +90,24 @@ export default function HomeScreen() {
       updateRequirement({ [fieldMap[value]]: value } as any);
     } else if (/^\d+$/.test(value)) {
       updateRequirement({ days: Number(value) });
+    } else if (!/^其他/.test(value) && /今天|明天|后天|周末|下周|元旦|新年|春节|过年|除夕|清明|五一|劳动节|端午|中秋|国庆|十一|假期|\d{1,2}月\d{1,2}日|\d{4}-\d{1,2}-\d{1,2}/.test(value)) {
+      // 出行时间段选项，写入 date 供后端查询天气/节假日/高速免费
+      updateRequirement({ date: value });
     }
+    // 把所有未选中的 choice 全部作废，只保留本次点中的那一条为已选状态，杜绝连点旧卡片
+    const current = useAppStore.getState().messages;
+    const lastChoiceIdx = current.map((m) => m.type === 'choice' && !m.chosen).lastIndexOf(true);
+    if (lastChoiceIdx >= 0) {
+      const updated = current.map((m, idx) => {
+        if (m.type !== 'choice' || m.chosen) return m;
+        return { ...m, chosen: idx === lastChoiceIdx ? value : 'expired' };
+      });
+      setMessages(updated);
+    }
+
+    // 只添加这一条用户消息；send 传 skipUserMessage 避免再生成"xxx（已选择）"
     addMessage({ id: uid(), type: 'text', payload: { text: label }, role: 'user', time: Date.now() });
-    setTimeout(() => send(`${label}（已选择）`), 50);
+    void send(`${label}（已选择）`, { skipUserMessage: true });
   };
 
   const handleImport = (p: ResultPayload) => {
@@ -87,6 +123,7 @@ export default function HomeScreen() {
       createdAt: Date.now(),
       coverEmoji: '🧭',
     });
+    showToast('✓ 已添加到轨迹列表');
   };
 
   return (
@@ -115,11 +152,17 @@ export default function HomeScreen() {
         {messages.length === 0 && (
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>你好，我是背仔熊 🐻</Text>
-            <Text style={styles.emptyDesc}>直接说"我想去成都玩3天"，或告诉我时间、地点、天数，我来帮你规划路线。</Text>
+            <Text style={styles.emptyDesc}>直接说"元旦去成都玩3天"，或告诉我想去哪、玩几天、什么时候出发，我会结合天气与节假日帮你规划路线。</Text>
           </View>
         )}
         {messages.map((m) => (
-          <ChatBubble key={m.id} message={m} onChoice={handleChoice} onImport={handleImport} />
+          <ChatBubble
+            key={m.id}
+            message={m}
+            choiceInteractive={m.id === lastChoiceId}
+            onChoice={handleChoice}
+            onImport={handleImport}
+          />
         ))}
         {loading && (
           <View style={styles.loadingRow}>
