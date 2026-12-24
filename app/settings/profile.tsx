@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TextInput, TouchableOpacity, Image, Alert } fro
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useAppStore } from '../../src/store/useAppStore';
+import PhosphorIcon from '../../src/components/PhosphorIcon';
 
 export default function EditProfileScreen() {
   const { profile, updateProfile } = useAppStore();
@@ -33,7 +34,7 @@ export default function EditProfileScreen() {
               <Image source={require('../../assets/images/beizai-mascot.png')} style={styles.avatarImg} resizeMode="contain" />
             </View>
           )}
-          <View style={styles.cameraBadge}><Text style={styles.cameraTxt}>📷</Text></View>
+          <View style={styles.cameraBadge}><PhosphorIcon name="camera" size={16} color="#FFF" /></View>
         </TouchableOpacity>
         <Text style={styles.avatarHint}>点击更换头像</Text>
       </View>
@@ -59,7 +60,6 @@ const styles = StyleSheet.create({
   avatarDefault: { backgroundColor: '#E6F4EA', alignItems: 'center', justifyContent: 'center' },
   avatarImg: { width: 80, height: 80 },
   cameraBadge: { position: 'absolute', bottom: 0, right: 0, width: 30, height: 30, borderRadius: 15, backgroundColor: '#1B7A43', alignItems: 'center', justifyContent: 'center' },
-  cameraTxt: { fontSize: 14 },
   avatarHint: { fontSize: 12, color: '#999', marginTop: 10 },
   form: { backgroundColor: '#FFF', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#EEE' },
   label: { fontSize: 13, color: '#666', marginBottom: 8, marginTop: 12 },

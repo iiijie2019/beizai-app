@@ -1,24 +1,23 @@
 import { Tabs } from 'expo-router';
-import { View, Text, StyleSheet, Platform } from 'react-native';
+import { View, StyleSheet, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import PhosphorIcon, { PhosphorIconName } from '../../src/components/PhosphorIcon';
 
-/** 简约的 emoji 图标（Development Build 阶段先用文字/emoji，后续可换 icon 库） */
-const tabData = [
-  { name: 'index', title: '主页', icon: '🐻' },
-  { name: 'map', title: '地图', icon: '🗺️' },
-  { name: 'camera', title: '拍照', icon: '📷' },
-  { name: 'track', title: '轨迹', icon: '🧭' },
-  { name: 'profile', title: '我的', icon: '👤' },
+const tabData: Array<{ name: string; title: string; icon: PhosphorIconName }> = [
+  { name: 'index', title: '主页', icon: 'paw-print' },
+  { name: 'map', title: '地图', icon: 'map-trifold' },
+  { name: 'camera', title: '拍照', icon: 'camera' },
+  { name: 'track', title: '轨迹', icon: 'compass' },
+  { name: 'profile', title: '我的', icon: 'user' },
 ];
 
 export default function TabLayout() {
-  // 底部手势条高度：Android 用系统 insets，iOS 用 safe-area
   const insets = useSafeAreaInsets();
   const tabBarHeight = 52 + Math.max(insets.bottom, Platform.OS === 'android' ? 8 : 0);
 
   return (
     <Tabs
-      // 保持各 tab 页面挂载，地图切走再回来不重新加载（解决地图每次打开都慢的问题）
+      // 保持各 tab 页面挂载，地图切走再回来不重新加载
       detachInactiveScreens={false}
       screenOptions={{
         tabBarActiveTintColor: '#1B7A43',
@@ -38,9 +37,9 @@ export default function TabLayout() {
           name={t.name}
           options={{
             title: t.title,
-            tabBarIcon: ({ focused }) => (
+            tabBarIcon: ({ focused, color }) => (
               <View style={[styles.iconWrap, focused && styles.iconFocused]}>
-                <Text style={styles.icon}>{t.icon}</Text>
+                <PhosphorIcon name={t.icon} size={20} color={String(color || '#1B7A43')} filled={focused} />
               </View>
             ),
           }}
@@ -51,7 +50,6 @@ export default function TabLayout() {
 }
 
 const styles = StyleSheet.create({
-  iconWrap: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 15 },
+  iconWrap: { width: 32, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 15 },
   iconFocused: { backgroundColor: '#E6F4EA' },
-  icon: { fontSize: 18 },
 });

@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppStore } from '../../src/store/useAppStore';
 import { TrackRecord } from '../../src/types';
+import PhosphorIcon from '../../src/components/PhosphorIcon';
 
 export default function TrackScreen() {
   const { tracks, removeTrack } = useAppStore();
@@ -15,7 +16,7 @@ export default function TrackScreen() {
   const renderItem = ({ item }: { item: TrackRecord }) => (
     <TouchableOpacity style={styles.card} onPress={() => router.push(`/track/${item.id}`)}>
       <View style={styles.cardCover}>
-        <Text style={styles.coverEmoji}>{item.coverEmoji || '🧭'}</Text>
+        <PhosphorIcon name="compass" size={28} color="#1B7A43" />
       </View>
       <View style={styles.cardBody}>
         <Text style={styles.cardTitle} numberOfLines={1}>{item.title}</Text>
@@ -28,8 +29,8 @@ export default function TrackScreen() {
           <Text style={styles.meta}>{item.date}</Text>
         </View>
       </View>
-      <TouchableOpacity style={styles.deleteBtn} onPress={() => removeTrack(item.id)}>
-        <Text style={styles.deleteTxt}>✕</Text>
+      <TouchableOpacity style={styles.deleteBtn} onPress={() => removeTrack(item.id)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <PhosphorIcon name="x" size={16} color="#BBB" />
       </TouchableOpacity>
     </TouchableOpacity>
   );
@@ -46,7 +47,9 @@ export default function TrackScreen() {
 
       {tracks.length === 0 ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyEmoji}>🧭</Text>
+          <View style={styles.emptyIcon}>
+            <PhosphorIcon name="compass" size={40} color="#1B7A43" />
+          </View>
           <Text style={styles.emptyTitle}>还没有轨迹</Text>
           <Text style={styles.emptyDesc}>去主页让背仔熊生成一条路线，然后"导入到轨迹列表"吧。</Text>
         </View>
@@ -71,7 +74,6 @@ const styles = StyleSheet.create({
   list: { padding: 14 },
   card: { flexDirection: 'row', backgroundColor: '#FFF', borderRadius: 14, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: '#EEE', alignItems: 'center' },
   cardCover: { width: 58, height: 58, borderRadius: 12, backgroundColor: '#E6F4EA', alignItems: 'center', justifyContent: 'center' },
-  coverEmoji: { fontSize: 28 },
   cardBody: { flex: 1, marginLeft: 12 },
   cardTitle: { fontSize: 15, fontWeight: '600', color: '#222' },
   cardSummary: { fontSize: 12, color: '#888', marginTop: 3 },
@@ -81,7 +83,7 @@ const styles = StyleSheet.create({
   deleteBtn: { padding: 8 },
   deleteTxt: { color: '#CCC', fontSize: 14 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },
-  emptyEmoji: { fontSize: 54, marginBottom: 16 },
+  emptyIcon: { width: 76, height: 76, borderRadius: 38, backgroundColor: '#E6F4EA', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
   emptyTitle: { fontSize: 17, color: '#333', marginBottom: 8 },
   emptyDesc: { fontSize: 13, color: '#999', textAlign: 'center', lineHeight: 20 },
 });

@@ -2,17 +2,22 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAppStore } from '../src/store/useAppStore';
 import Toast from '../src/components/Toast';
 
 export default function RootLayout() {
-  const loadMessages = useAppStore((s) => s.loadMessages);
   const loadTracks = useAppStore((s) => s.loadTracks);
   const loadPresets = useAppStore((s) => s.loadPresets);
   const loadProfile = useAppStore((s) => s.loadProfile);
 
   useEffect(() => {
-    loadMessages();
+    // 旧版聊天/会话持久化已移除，清理遗留数据，保证每次启动都是新对话
+    AsyncStorage.multiRemove([
+      '@beizai:conversations',
+      '@beizai:activeConversationId',
+      '@beizai:messages',
+    ]).catch(() => {});
     loadTracks();
     loadPresets();
     loadProfile();

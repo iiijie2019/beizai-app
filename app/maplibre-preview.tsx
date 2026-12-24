@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Map, Camera, type CameraRef } from '@maplibre/maplibre-react-native';
 import Constants from 'expo-constants';
 import { buildMapLibreStyle } from '../src/utils/maplibreStyle';
+import PhosphorIcon from '../src/components/PhosphorIcon';
 
 /** MapLibre Native 预览页：保留高德地图不动，单独演示开源引擎 + 合规天地图底图 + GeoJSON 轨迹样式 */
 export default function MapLibrePreviewScreen() {
@@ -43,7 +44,7 @@ export default function MapLibrePreviewScreen() {
       {/* 右侧样式切换，直接感受开源引擎对 GeoJSON 颜色的控制力 */}
       <View style={[styles.tools, { top: 90 }]}>
         <TouchableOpacity style={styles.toolBtn} onPress={() => setDashed((v) => !v)}>
-          <Text style={styles.toolIcon}>〰</Text>
+          <PhosphorIcon name="wave-sine" size={19} color="#1B7A43" />
           <Text style={styles.toolLabel}>{dashed ? '改实线' : '改虚线'}</Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -56,7 +57,7 @@ export default function MapLibrePreviewScreen() {
             })
           }
         >
-          <Text style={styles.toolIcon}>◎</Text>
+          <PhosphorIcon name="arrows-clockwise" size={19} color="#1B7A43" />
           <Text style={styles.toolLabel}>复位</Text>
         </TouchableOpacity>
       </View>
@@ -81,7 +82,6 @@ const styles = StyleSheet.create({
   bannerSub: { fontSize: 11, color: '#777', marginTop: 4 },
   tools: { position: 'absolute', right: 12, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 12, paddingVertical: 4 },
   toolBtn: { alignItems: 'center', paddingVertical: 8, paddingHorizontal: 12, minWidth: 48 },
-  toolIcon: { fontSize: 19, color: '#1B7A43' },
   toolLabel: { fontSize: 10, color: '#666', marginTop: 2 },
   legend: { position: 'absolute', left: 12, right: 12, backgroundColor: 'rgba(255,255,255,0.94)', padding: 12, borderRadius: 12 },
   legendText: { fontSize: 11, color: '#444' },

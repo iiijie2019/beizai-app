@@ -1,13 +1,15 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity,
-  KeyboardAvoidingView, Platform, ActivityIndicator, Image, Modal, FlatList,
+  KeyboardAvoidingView, Platform, ActivityIndicator, Image,
 } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { generateRoute } from '../../src/services/api';
 import { useAppStore } from '../../src/store/useAppStore';
 import ChatBubble, { normalizeMessage } from '../../src/components/ChatBubble';
+import PhosphorIcon from '../../src/components/PhosphorIcon';
+import HeroButton from '../../src/components/uilora/HeroButton';
 import { TRAVEL_MODES } from '../../src/constants';
 import { ChatMessage, ResultPayload, TravelMode } from '../../src/types';
 import { extractDestination } from '../../src/utils/destination';
@@ -18,11 +20,9 @@ export default function HomeScreen() {
   const {
     messages, addMessage, setMessages, requirement, updateRequirement,
     loading, setLoading, addTrack, showToast,
-    conversations, activeConversationId, newConversation, switchConversation, deleteConversation,
   } = useAppStore();
 
   const [input, setInput] = useState('');
-  const [showHistory, setShowHistory] = useState(false);
   const scrollRef = useRef<ScrollViewInstance>(null);
   // 同步锁：React state 更新是异步的，连点时必须用 ref 立即拦住第二次请求
   const sendingRef = useRef(false);
@@ -136,9 +136,9 @@ export default function HomeScreen() {
       tips: p.tips,
       date: requirement.date || new Date().toISOString().slice(0, 10),
       createdAt: Date.now(),
-      coverEmoji: '🧭',
+      coverEmoji: '',
     });
-    showToast('✓ 已添加到轨迹列表');
+    showToast('已添加到轨迹列表');
   };
 
   return (
@@ -155,16 +155,6 @@ export default function HomeScreen() {
           <Text style={styles.headerTitle}>背仔熊 · 旅途规划师</Text>
           <Text style={styles.headerSub}>告诉我去哪玩，我帮你安排路线</Text>
         </View>
-        <TouchableOpacity
-          style={styles.historyBtn}
-          onPress={() => setShowHistory(true)}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Text style={styles.historyBtnText}>历史</Text>
-          {conversations.length > 0 && (
-            <Text style={styles.historyCount}>{conversations.length}</Text>
-          )}
-        </TouchableOpacity>
       </View>
 
       <ScrollView
@@ -176,7 +166,10 @@ export default function HomeScreen() {
       >
         {messages.length === 0 && (
           <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>你好，我是背仔熊 🐻</Text>
+            <View style={styles.emptyIcon}>
+              <PhosphorIcon name="paw-print" size={36} color="#1B7A43" filled />
+            </View>
+            <Text style={styles.emptyTitle}>你好，我是背仔熊</Text>
             <Text style={styles.emptyDesc}>直接说"元旦去成都玩3天"，或告诉我想去哪、玩几天、什么时候出发，我会结合天气与节假日帮你规划路线。</Text>
           </View>
         )}
@@ -210,68 +203,16 @@ export default function HomeScreen() {
           onSubmitEditing={() => send()}
           returnKeyType="send"
         />
-        <TouchableOpacity style={styles.sendBtn} onPress={() => send()} disabled={loading}>
-          <Text style={styles.sendText}>发送</Text>
-        </TouchableOpacity>
+        <HeroButton
+          label="发送"
+          onPress={() => send()}
+          loading={loading}
+          theme="gradient"
+          accentColor="#1B7A43"
+          style={styles.sendBtn}
+        />
       </View>
 
-      {/* 历史对话列表 */}
-      <Modal visible={showHistory} animationType="fade" transparent onRequestClose={() => setShowHistory(false)}>
-        <View style={styles.historyMask}>
-          <View style={[styles.historyPanel, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 12 }]}>
-            <View style={styles.historyHeader}>
-              <Text style={styles.historyTitle}>历史对话</Text>
-              <TouchableOpacity
-                style={styles.newChatBtn}
-                onPress={() => {
-                  newConversation();
-                  setShowHistory(false);
-                  showToast('✓ 已开启新对话');
-                }}
-              >
-                <Text style={styles.newChatText}>+ 新对话</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.closeBtn} onPress={() => setShowHistory(false)}>
-                <Text style={styles.closeText}>关闭</Text>
-              </TouchableOpacity>
-            </View>
-
-            <FlatList
-              data={conversations}
-              keyExtractor={(item) => item.id}
-              contentContainerStyle={styles.historyList}
-              renderItem={({ item }) => {
-                const active = item.id === activeConversationId;
-                const d = new Date(item.updatedAt);
-                const dateStr = `${d.getMonth() + 1}-${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-                return (
-                  <View style={[styles.historyRow, active && styles.historyRowActive]}>
-                    <TouchableOpacity
-                      style={styles.historyRowMain}
-                      onPress={() => {
-                        switchConversation(item.id);
-                        setShowHistory(false);
-                      }}
-                    >
-                      <Text style={styles.historyRowTitle} numberOfLines={1}>{item.title}</Text>
-                      <Text style={styles.historyRowMeta}>
-                        {item.messages.length} 条消息 · {dateStr}{active ? ' · 当前' : ''}
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={styles.historyDelBtn}
-                      onPress={() => deleteConversation(item.id)}
-                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    >
-                      <Text style={styles.historyDelText}>✕</Text>
-                    </TouchableOpacity>
-                  </View>
-                );
-              }}
-            />
-          </View>
-        </View>
-      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -280,37 +221,18 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F7F9F8' },
   header: { flexDirection: 'row', alignItems: 'center', paddingBottom: 14, paddingHorizontal: 14, backgroundColor: '#FFF', borderBottomWidth: 1, borderBottomColor: '#EEE' },
   headerText: { flex: 1 },
-  historyBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#E6F4EA', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16 },
-  historyBtnText: { fontSize: 12, color: '#1B7A43', fontWeight: '500' },
-  historyCount: { fontSize: 10, color: '#FFF', backgroundColor: '#1B7A43', borderRadius: 8, paddingHorizontal: 5, marginLeft: 5, overflow: 'hidden' },
-  historyMask: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-  historyPanel: { maxHeight: '80%', backgroundColor: '#F7F9F8', borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingHorizontal: 14 },
-  historyHeader: { flexDirection: 'row', alignItems: 'center', paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#E6EAE7' },
-  historyTitle: { fontSize: 16, fontWeight: '600', color: '#222', flex: 1 },
-  newChatBtn: { backgroundColor: '#1B7A43', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 14, marginRight: 10 },
-  newChatText: { fontSize: 12, color: '#FFF', fontWeight: '500' },
-  closeBtn: { paddingHorizontal: 8, paddingVertical: 7 },
-  closeText: { fontSize: 12, color: '#888' },
-  historyList: { paddingTop: 8, paddingBottom: 20 },
-  historyRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF', borderRadius: 12, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: '#EEE' },
-  historyRowActive: { borderColor: '#1B7A43', backgroundColor: '#F0FAF3' },
-  historyRowMain: { flex: 1 },
-  historyRowTitle: { fontSize: 14, color: '#222', fontWeight: '500' },
-  historyRowMeta: { fontSize: 11, color: '#999', marginTop: 5 },
-  historyDelBtn: { paddingHorizontal: 8 },
-  historyDelText: { fontSize: 13, color: '#BBB' },
   mascot: { width: 46, height: 46, marginRight: 10 },
   headerTitle: { fontSize: 16, fontWeight: '600', color: '#1B7A43' },
   headerSub: { fontSize: 12, color: '#999', marginTop: 2 },
   chat: { flex: 1 },
   chatContent: { padding: 14, paddingBottom: 20 },
   empty: { padding: 30, alignItems: 'center', marginTop: 40 },
+  emptyIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#E6F4EA', alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
   emptyTitle: { fontSize: 18, fontWeight: '600', color: '#333', marginBottom: 10 },
   emptyDesc: { fontSize: 13, color: '#888', textAlign: 'center', lineHeight: 20 },
   loadingRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 },
   loadingText: { fontSize: 13, color: '#888' },
   inputBar: { flexDirection: 'row', paddingTop: 10, paddingHorizontal: 10, backgroundColor: '#FFF', borderTopWidth: 1, borderTopColor: '#EEE', alignItems: 'flex-end' },
   input: { flex: 1, borderWidth: 1, borderColor: '#DDD', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8, maxHeight: 100, fontSize: 14, backgroundColor: '#FAFAFA' },
-  sendBtn: { marginLeft: 8, backgroundColor: '#1B7A43', paddingVertical: 10, paddingHorizontal: 18, borderRadius: 20 },
-  sendText: { color: '#FFF', fontSize: 14, fontWeight: '500' },
+  sendBtn: { width: 88, height: 42, marginLeft: 8, marginVertical: 0, borderRadius: 20 },
 });

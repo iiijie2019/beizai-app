@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppStore } from '../../src/store/useAppStore';
+import PhosphorIcon, { PhosphorIconName } from '../../src/components/PhosphorIcon';
 
 export default function ProfileScreen() {
   const { profile, updateProfile, tracks, presets } = useAppStore();
@@ -42,24 +43,27 @@ export default function ProfileScreen() {
       <View style={styles.statsRow}>
         <View style={styles.stat}><Text style={styles.statNum}>{tracks.length}</Text><Text style={styles.statLabel}>出行轨迹</Text></View>
         <View style={styles.stat}><Text style={styles.statNum}>{presets.length}</Text><Text style={styles.statLabel}>拍照预设</Text></View>
-        <View style={styles.stat}><Text style={styles.statNum}>🐻</Text><Text style={styles.statLabel}>背仔熊</Text></View>
+        <View style={styles.stat}>
+          <PhosphorIcon name="paw-print" size={20} color="#1B7A43" filled />
+          <Text style={styles.statLabel}>背仔熊</Text>
+        </View>
       </View>
 
       <View style={styles.menuCard}>
-        <MenuItem title="修改个人资料" icon="✏️" onPress={() => router.push('/settings/profile')} />
-        <MenuItem title="设置" icon="⚙️" onPress={() => router.push('/settings')} />
-        <MenuItem title="关于背仔熊" icon="ℹ️" onPress={() => router.push('/settings/about')} />
+        <MenuItem title="修改个人资料" icon="pencil-simple" onPress={() => router.push('/settings/profile')} />
+        <MenuItem title="设置" icon="gear-six" onPress={() => router.push('/settings')} />
+        <MenuItem title="关于背仔熊" icon="info" onPress={() => router.push('/settings/about')} />
       </View>
     </ScrollView>
   );
 }
 
-function MenuItem({ title, icon, onPress }: { title: string; icon: string; onPress: () => void }) {
+function MenuItem({ title, icon, onPress }: { title: string; icon: PhosphorIconName; onPress: () => void }) {
   return (
     <TouchableOpacity style={styles.menuItem} onPress={onPress}>
-      <Text style={styles.menuIcon}>{icon}</Text>
+      <PhosphorIcon name={icon} size={20} color="#1B7A43" />
       <Text style={styles.menuTitle}>{title}</Text>
-      <Text style={styles.menuArrow}>›</Text>
+      <PhosphorIcon name="caret-right" size={16} color="#CCC" />
     </TouchableOpacity>
   );
 }
@@ -82,7 +86,5 @@ const styles = StyleSheet.create({
   statLabel: { fontSize: 11, color: '#999', marginTop: 4 },
   menuCard: { margin: 16, backgroundColor: '#FFF', borderRadius: 14, borderWidth: 1, borderColor: '#EEE', overflow: 'hidden' },
   menuItem: { flexDirection: 'row', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: '#F5F5F5' },
-  menuIcon: { fontSize: 18, marginRight: 12 },
-  menuTitle: { fontSize: 15, color: '#333', flex: 1 },
-  menuArrow: { fontSize: 20, color: '#CCC' },
+  menuTitle: { fontSize: 15, color: '#333', flex: 1, marginLeft: 12 },
 });

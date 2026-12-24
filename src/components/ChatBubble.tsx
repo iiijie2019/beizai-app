@@ -7,6 +7,8 @@ import {
   ResultPayload,
   InfoPayload,
 } from '../types';
+import PhosphorIcon, { PhosphorIconName } from './PhosphorIcon';
+import PrimaryActionButton from './uilora/PrimaryActionButton';
 
 interface Props {
   message: ChatMessage;
@@ -29,13 +31,11 @@ export function normalizeMessage(message: ChatMessage): ChatMessage {
 
   try {
     const parsed = JSON.parse(t);
-    // 数组：取第一条可渲染的消息
     const candidate = Array.isArray(parsed) ? parsed[0] : parsed;
     if (!candidate || typeof candidate !== 'object') return message;
     if (candidate.type && candidate.payload) {
       return { ...message, type: candidate.type, payload: candidate.payload };
     }
-    // 单纯的对象消息
     if (candidate.question && Array.isArray(candidate.options)) {
       return { ...message, type: 'choice', payload: candidate };
     }
@@ -49,6 +49,23 @@ export function normalizeMessage(message: ChatMessage): ChatMessage {
     // 解析失败保持原样
   }
   return message;
+}
+
+function Avatar() {
+  return (
+    <View style={styles.avatar}>
+      <PhosphorIcon name="paw-print" size={20} color="#1B7A43" filled />
+    </View>
+  );
+}
+
+function InlineLabel({ icon, children }: { icon: PhosphorIconName; children: React.ReactNode }) {
+  return (
+    <View style={styles.inlineLabel}>
+      <PhosphorIcon name={icon} size={14} color="#2C6BA8" />
+      <Text style={styles.infoLabel}>{children}</Text>
+    </View>
+  );
 }
 
 /** 根据消息类型渲染不同样式 */
@@ -71,7 +88,7 @@ export default function ChatBubble(props: Props) {
     const canPick = props.choiceInteractive !== false && !message.chosen;
     return (
       <View style={styles.aiRow}>
-        <View style={styles.avatar}><Text style={styles.avatarText}>🐻</Text></View>
+        <Avatar />
         <View style={[styles.aiBubble, styles.choiceBubble]}>
           <Text style={styles.aiText}>{p.question}</Text>
           <View style={styles.optionsWrap}>
@@ -88,12 +105,13 @@ export default function ChatBubble(props: Props) {
                   onPress={() => canPick && onChoice?.(opt.value, opt.label)}
                   disabled={!canPick}
                 >
+                  {chosen && <PhosphorIcon name="check" size={14} color="#FFF" />}
                   <Text style={[
                     styles.optionText,
                     chosen && styles.optionTextChosen,
                     !canPick && !chosen && styles.optionTextDisabled,
                   ]}>
-                    {chosen ? `✓ ${opt.label}` : opt.label}
+                    {opt.label}
                   </Text>
                 </TouchableOpacity>
               );
@@ -108,7 +126,7 @@ export default function ChatBubble(props: Props) {
     const p = message.payload as ResultPayload;
     return (
       <View style={styles.aiRow}>
-        <View style={styles.avatar}><Text style={styles.avatarText}>🐻</Text></View>
+        <Avatar />
         <View style={[styles.aiBubble, styles.resultBubble]}>
           <View style={styles.resultHeader}>
             <Text style={styles.resultTitle}>{p.title}</Text>
@@ -116,8 +134,14 @@ export default function ChatBubble(props: Props) {
           </View>
           <Text style={styles.resultSummary}>{p.summary}</Text>
           <View style={styles.metaRow}>
-            <Text style={styles.meta}>📅 {p.totalDays} 天</Text>
-            <Text style={styles.meta}>🗺️ {p.days?.length || 0} 段行程</Text>
+            <View style={styles.inlineLabel}>
+              <PhosphorIcon name="calendar-blank" size={14} color="#888" />
+              <Text style={styles.meta}>{p.totalDays} 天</Text>
+            </View>
+            <View style={styles.inlineLabel}>
+              <PhosphorIcon name="map-trifold" size={14} color="#888" />
+              <Text style={styles.meta}>{p.days?.length || 0} 段行程</Text>
+            </View>
           </View>
           {(p.days || []).slice(0, 2).map((d, idx) => (
             <View key={`${d.day}-${idx}`} style={styles.dayPreview}>
@@ -130,9 +154,14 @@ export default function ChatBubble(props: Props) {
           {(p.days?.length || 0) > 2 && (
             <Text style={styles.more}>……还有 {p.days.length - 2} 天</Text>
           )}
-          <TouchableOpacity style={styles.importBtn} onPress={() => onImport?.(p)}>
-            <Text style={styles.importBtnText}>＋ 导入到轨迹列表</Text>
-          </TouchableOpacity>
+          <PrimaryActionButton
+            label="导入到轨迹列表"
+            onPress={() => onImport?.(p)}
+            theme="gradient"
+            size="sm"
+            accentColor="#1B7A43"
+            style={styles.importBtn}
+          />
         </View>
       </View>
     );
@@ -142,12 +171,12 @@ export default function ChatBubble(props: Props) {
     const p = message.payload as InfoPayload;
     return (
       <View style={styles.aiRow}>
-        <View style={styles.avatar}><Text style={styles.avatarText}>🐻</Text></View>
+        <Avatar />
         <View style={[styles.aiBubble, styles.infoBubble]}>
-          <Text style={styles.infoTitle}>🗓️ 出行参考 · {p.dateRange}</Text>
+          <InlineLabel icon="calendar-check">出行参考 · {p.dateRange}</InlineLabel>
 
           <View style={styles.infoSection}>
-            <Text style={styles.infoLabel}>🌤️ 天气</Text>
+            <InlineLabel icon="cloud-sun">天气</InlineLabel>
             {p.weather?.available && p.weather.days?.length ? (
               p.weather.days.map((d, i) => (
                 <Text key={`${d.date}-${i}`} style={styles.infoLine}>
@@ -160,7 +189,7 @@ export default function ChatBubble(props: Props) {
           </View>
 
           <View style={styles.infoSection}>
-            <Text style={styles.infoLabel}>📅 节假日</Text>
+            <InlineLabel icon="calendar-blank">节假日</InlineLabel>
             {p.holidays?.length ? (
               p.holidays.map((h, i) => (
                 <Text key={`${h.name}-${h.start}-${i}`} style={styles.infoLine}>
@@ -173,7 +202,7 @@ export default function ChatBubble(props: Props) {
           </View>
 
           <View style={styles.infoSection}>
-            <Text style={styles.infoLabel}>🚗 高速通行</Text>
+            <InlineLabel icon="car">高速通行</InlineLabel>
             <Text style={styles.infoLine}>{p.tollFree?.summary}</Text>
           </View>
         </View>
@@ -181,11 +210,12 @@ export default function ChatBubble(props: Props) {
     );
   }
 
-  // text
+  // text：忽略后端偶发的空文本，避免渲染空白气泡
   const p = message.payload as TextPayload;
+  if (!String(p.text || '').trim()) return null;
   return (
     <View style={styles.aiRow}>
-      <View style={styles.avatar}><Text style={styles.avatarText}>🐻</Text></View>
+      <Avatar />
       <View style={styles.aiBubble}>
         <Text style={styles.aiText}>{p.text}</Text>
       </View>
@@ -199,12 +229,11 @@ const styles = StyleSheet.create({
   userText: { color: '#FFF', fontSize: 14, lineHeight: 20 },
   aiRow: { flexDirection: 'row', marginVertical: 8, alignItems: 'flex-start' },
   avatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#E6F4EA', alignItems: 'center', justifyContent: 'center', marginRight: 8 },
-  avatarText: { fontSize: 18 },
   aiBubble: { backgroundColor: '#FFF', padding: 13, borderRadius: 14, maxWidth: '82%', borderWidth: 1, borderColor: '#EEE' },
   aiText: { fontSize: 14, color: '#222', lineHeight: 21 },
   choiceBubble: { borderColor: '#B7DCC4' },
   optionsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  optionBtn: { paddingVertical: 7, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: '#1B7A43' },
+  optionBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 7, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: '#1B7A43' },
   optionBtnChosen: { backgroundColor: '#1B7A43' },
   optionBtnDisabled: { borderColor: '#DDD', backgroundColor: '#F7F7F7' },
   optionText: { color: '#1B7A43', fontSize: 13 },
@@ -217,15 +246,14 @@ const styles = StyleSheet.create({
   badgeText: { color: '#FFF', fontSize: 11 },
   resultSummary: { fontSize: 13, color: '#666', marginTop: 6, lineHeight: 19 },
   metaRow: { flexDirection: 'row', gap: 16, marginTop: 10 },
+  inlineLabel: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   meta: { fontSize: 12, color: '#888' },
   dayPreview: { marginTop: 10, paddingLeft: 10, borderLeftWidth: 2, borderLeftColor: '#C8E6D0' },
   dayTitle: { fontSize: 13, fontWeight: '500', color: '#333', marginBottom: 4 },
   activity: { fontSize: 12, color: '#666', lineHeight: 18 },
   more: { fontSize: 12, color: '#999', marginTop: 6 },
-  importBtn: { marginTop: 12, backgroundColor: '#1B7A43', padding: 10, borderRadius: 10, alignItems: 'center' },
-  importBtnText: { color: '#FFF', fontSize: 13, fontWeight: '500' },
+  importBtn: { marginTop: 12, marginBottom: 0, height: 40 },
   infoBubble: { backgroundColor: '#F2F8FF', borderColor: '#C9DFF5' },
-  infoTitle: { fontSize: 14, fontWeight: '600', color: '#1F5C99', marginBottom: 8 },
   infoSection: { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#DCEBFA' },
   infoLabel: { fontSize: 12, fontWeight: '600', color: '#2C6BA8', marginBottom: 4 },
   infoLine: { fontSize: 12, color: '#444', lineHeight: 19 },

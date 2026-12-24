@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import { reverseGeocode } from '../../src/services/amap';
 import { buildMapHtml } from '../../src/utils/mapHtml';
+import PhosphorIcon, { PhosphorIconName } from '../../src/components/PhosphorIcon';
 
 /** 地图页：轻量 HTML 注入 + 常驻挂载，加载快；样式参考两步路，未实现的功能用提示占位。 */
 interface PlaceInfo {
@@ -35,7 +36,12 @@ export default function MapScreen() {
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState('');
 
-  const mapHtml = buildMapHtml(getKey(), center.longitude, center.latitude);
+  // 只生成一次 HTML，定位更新走 injectJavaScript，避免 WebView 重载
+  const mapHtmlRef = useRef<string | null>(null);
+  if (!mapHtmlRef.current) {
+    mapHtmlRef.current = buildMapHtml(getKey(), center.longitude, center.latitude);
+  }
+  const mapHtml = mapHtmlRef.current;
 
   useEffect(() => {
     (async () => {
@@ -138,11 +144,11 @@ export default function MapScreen() {
 
       {/* 右侧工具栏（仅保留已实现的定位/刷新功能） */}
       <View style={[styles.rightTools, { top: insets.top + 130 }]}>
-        <ToolButton icon="◎" label="定位" onPress={relocate} />
-        <ToolButton icon="⟳" label="刷新" onPress={() => webRef.current?.reload()} />
-        <ToolButton icon="◈" label="查位置" onPress={() => lookup()} />
-        <ToolButton icon="◌" label="准星" onPress={() => lookup()} />
-        <ToolButton icon="◇" label="MapLibre" onPress={() => router.push('/maplibre-preview')} />
+        <ToolButton icon="crosshair" label="定位" onPress={relocate} />
+        <ToolButton icon="arrows-clockwise" label="刷新" onPress={() => webRef.current?.reload()} />
+        <ToolButton icon="map-pin" label="查位置" onPress={() => lookup()} />
+        <ToolButton icon="compass" label="准星" onPress={() => lookup()} />
+        <ToolButton icon="map-trifold" label="MapLibre" onPress={() => router.push('/maplibre-preview')} />
       </View>
 
       {/* 中心准星：点击查询目标位置 */}
@@ -163,7 +169,10 @@ export default function MapScreen() {
       )}
       {mapError ? (
         <View style={styles.keyTip} pointerEvents="none">
-          <Text style={styles.keyTipText}>🗺️ 请配置高德 Key 以显示底图</Text>
+          <View style={styles.keyTipRow}>
+            <PhosphorIcon name="map-trifold" size={18} color="#1B7A43" />
+            <Text style={styles.keyTipText}>请配置高德 Key 以显示底图</Text>
+          </View>
           <Text style={styles.keyTipSub}>app.json → extra.amapKey</Text>
         </View>
       ) : null}
@@ -175,7 +184,10 @@ export default function MapScreen() {
             <View style={styles.infoLoading}><ActivityIndicator size="small" color="#1B7A43" /><Text style={{ marginLeft: 8, color: '#666' }}>正在查询位置...</Text></View>
           ) : (
             <>
-              <Text style={styles.infoTitle}>📍 目标位置</Text>
+              <View style={styles.infoTitle}>
+                <PhosphorIcon name="map-pin" size={16} color="#1B7A43" />
+                <Text style={styles.infoTitleText}>目标位置</Text>
+              </View>
               <Text style={styles.infoAddr}>{place?.formatted}</Text>
               <Text style={styles.infoCoord}>
                 {center.latitude.toFixed(5)}, {center.longitude.toFixed(5)}
@@ -187,10 +199,10 @@ export default function MapScreen() {
 
       {/* 底部功能栏（占位，功能后续开放） */}
       <View style={[styles.bottomBar, { bottom: 0, paddingBottom: Math.max(insets.bottom, 8) }]}>
-        <BottomBtn icon="◉" label="记录" onPress={() => showSoon('轨迹记录')} />
-        <BottomBtn icon="➤" label="导航" onPress={() => showSoon('导航')} />
-        <BottomBtn icon="◇" label="周边" onPress={() => showSoon('周边线路')} />
-        <BottomBtn icon="⌖" label="轨迹" onPress={() => showSoon('查找轨迹')} />
+        <BottomBtn icon="plus-circle" label="记录" onPress={() => showSoon('轨迹记录')} />
+        <BottomBtn icon="navigation-arrow" label="导航" onPress={() => showSoon('导航')} />
+        <BottomBtn icon="binoculars" label="周边" onPress={() => showSoon('周边线路')} />
+        <BottomBtn icon="compass" label="轨迹" onPress={() => showSoon('查找轨迹')} />
       </View>
     </View>
   );
@@ -202,19 +214,19 @@ function showSoon(name: string) {
   Alert.alert('敬请期待', `${name}功能将在后续版本开放`);
 }
 
-function ToolButton({ icon, label, onPress }: { icon: string; label: string; onPress: () => void }) {
+function ToolButton({ icon, label, onPress }: { icon: PhosphorIconName; label: string; onPress: () => void }) {
   return (
     <TouchableOpacity style={styles.toolBtn} onPress={onPress}>
-      <Text style={styles.toolIcon}>{icon}</Text>
+      <PhosphorIcon name={icon} size={20} color="#1B7A43" />
       <Text style={styles.toolLabel}>{label}</Text>
     </TouchableOpacity>
   );
 }
 
-function BottomBtn({ icon, label, onPress }: { icon: string; label: string; onPress: () => void }) {
+function BottomBtn({ icon, label, onPress }: { icon: PhosphorIconName; label: string; onPress: () => void }) {
   return (
     <TouchableOpacity style={styles.bottomBtn} onPress={onPress}>
-      <Text style={styles.bottomIcon}>{icon}</Text>
+      <PhosphorIcon name={icon} size={20} color="#1B7A43" />
       <Text style={styles.bottomLabel}>{label}</Text>
     </TouchableOpacity>
   );
@@ -241,10 +253,12 @@ const styles = StyleSheet.create({
   loadingMask: { position: 'absolute', top: '42%', left: 0, right: 0, alignItems: 'center' },
   loadingText: { fontSize: 12, color: '#666', marginTop: 8 },
   keyTip: { position: 'absolute', top: '44%', left: 40, right: 40, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.92)', padding: 16, borderRadius: 12 },
+  keyTipRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   keyTipText: { fontSize: 14, color: '#555', fontWeight: '500' },
   keyTipSub: { fontSize: 11, color: '#999', marginTop: 6 },
   infoCard: { position: 'absolute', left: 16, right: 16, backgroundColor: '#FFF', padding: 14, borderRadius: 14, elevation: 4 },
-  infoTitle: { fontSize: 14, fontWeight: '600', color: '#1B7A43', marginBottom: 6 },
+  infoTitle: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
+  infoTitleText: { fontSize: 14, fontWeight: '600', color: '#1B7A43' },
   infoAddr: { fontSize: 14, color: '#222', lineHeight: 20 },
   infoCoord: { fontSize: 11, color: '#AAA', marginTop: 6 },
   infoLoading: { flexDirection: 'row', alignItems: 'center', padding: 6 },

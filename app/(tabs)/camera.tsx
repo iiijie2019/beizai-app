@@ -10,6 +10,8 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { useRouter } from 'expo-router';
 import { useAppStore } from '../../src/store/useAppStore';
 import { CameraPreset } from '../../src/types';
+import PhosphorIcon from '../../src/components/PhosphorIcon';
+import PrimaryActionButton from '../../src/components/uilora/PrimaryActionButton';
 import { PHOTO_FILTERS, getFilter, withExposure } from '../../src/utils/filters';
 
 const { width: SW, height: SH } = Dimensions.get('window');
@@ -171,24 +173,24 @@ export default function CameraScreen() {
       {/* 顶部栏（避开状态栏） */}
       <View style={[styles.topBar, { top: insets.top + 8 }]}>
         <TouchableOpacity style={styles.iconBtn} onPress={() => { setPanel(null); router.push('/(tabs)/index'); }}>
-          <Text style={styles.iconTxt}>‹</Text>
+          <PhosphorIcon name="arrow-left" size={24} color="#FFF" />
         </TouchableOpacity>
         <Text style={styles.topTitle}>拍照 · {activeFilter}</Text>
         <TouchableOpacity style={styles.iconBtn} onPress={() => setPanel(panel ? null : 'filter')}>
-          <Text style={styles.iconTxt}>☰</Text>
+          <PhosphorIcon name="sliders-horizontal" size={22} color="#FFF" />
         </TouchableOpacity>
       </View>
 
       {/* 底部快门栏（避开手势条） */}
       <View style={[styles.bottomBar, { bottom: Math.max(insets.bottom, 16) + 14 }]}>
         <TouchableOpacity style={styles.galleryBtn} onPress={() => setPanel('presets')}>
-          <Text style={styles.iconTxt}>▦</Text>
+          <PhosphorIcon name="squares-four" size={22} color="#FFF" />
         </TouchableOpacity>
         <TouchableOpacity style={styles.shutter} onPress={takePhoto}>
           <View style={styles.shutterInner} />
         </TouchableOpacity>
         <TouchableOpacity style={styles.galleryBtn} onPress={() => setPanel('filter')}>
-          <Text style={styles.iconTxt}>◉</Text>
+          <PhosphorIcon name="camera" size={22} color="#FFF" />
         </TouchableOpacity>
       </View>
 
@@ -212,7 +214,8 @@ export default function CameraScreen() {
               <Text style={styles.cancelTxt}>重拍</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.savePhotoBtn} onPress={savePhoto} disabled={saving}>
-              <Text style={styles.savePhotoTxt}>{saving ? '保存中...' : '✓ 保存照片'}</Text>
+              {!saving && <PhosphorIcon name="check" size={16} color="#FFF" />}
+              <Text style={styles.savePhotoTxt}>{saving ? '保存中...' : '保存照片'}</Text>
             </TouchableOpacity>
           </View>
           <Text style={styles.confirmHint}>预览为近似效果，保存的照片为精确调色</Text>
@@ -227,16 +230,23 @@ export default function CameraScreen() {
             <Text style={styles.sheetTitle}>
               {panel === 'filter' ? '拍照设置' : panel === 'params' ? '调整参数' : '自定义参数'}
             </Text>
-            <TouchableOpacity onPress={() => setPanel(null)}><Text style={styles.closeTxt}>关闭</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.sheetClose} onPress={() => setPanel(null)}>
+              <PhosphorIcon name="x" size={18} color="#1B7A43" />
+              <Text style={styles.closeTxt}>关闭</Text>
+            </TouchableOpacity>
           </View>
 
           {panel === 'filter' && (
             <View style={styles.sheetBody}>
               <TouchableOpacity style={styles.rowBtn} onPress={() => setPanel('params')}>
-                <Text style={styles.rowBtnText}>🎛 调整手机拍照参数</Text><Text style={styles.arrow}>›</Text>
+                <PhosphorIcon name="gear-six" size={18} color="#1B7A43" />
+                <Text style={[styles.rowBtnText, styles.rowBtnLabel]}>调整手机拍照参数</Text>
+                <PhosphorIcon name="caret-right" size={16} color="#AAA" />
               </TouchableOpacity>
               <TouchableOpacity style={styles.rowBtn} onPress={() => setPanel('presets')}>
-                <Text style={styles.rowBtnText}>⭐ 自定义参数列表</Text><Text style={styles.arrow}>›</Text>
+                <PhosphorIcon name="star" size={18} color="#1B7A43" />
+                <Text style={[styles.rowBtnText, styles.rowBtnLabel]}>自定义参数列表</Text>
+                <PhosphorIcon name="caret-right" size={16} color="#AAA" />
               </TouchableOpacity>
               <Text style={styles.sectionLabel}>滤镜风格（实时预览 + 出图生效）</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -255,9 +265,14 @@ export default function CameraScreen() {
               <ParamSlider label="曝光补偿" value={exposure} min={-4} max={4} step={0.5} onChange={setExposure} display={`${exposure >= 0 ? '+' : ''}${exposure}`} />
               <ParamSlider label="ISO" value={iso} min={50} max={800} step={50} onChange={setIso} display={String(iso)} />
               <Text style={styles.paramHint}>曝光/ISO 会同步影响相机预览与照片亮度</Text>
-              <TouchableOpacity style={styles.saveBtn} onPress={savePreset}>
-                <Text style={styles.saveBtnText}>＋ 保存到自定义</Text>
-              </TouchableOpacity>
+              <PrimaryActionButton
+                label="保存到自定义"
+                onPress={savePreset}
+                theme="gradient"
+                size="sm"
+                accentColor="#1B7A43"
+                style={styles.saveBtn}
+              />
             </View>
           )}
 
@@ -311,13 +326,19 @@ function PresetPanel({ presets, onApply, onRename, onEdit, onDelete, onBack }: {
 }) {
   return (
     <View style={styles.sheetBody}>
-      <TouchableOpacity onPress={onBack}><Text style={styles.backTxt}>‹ 返回</Text></TouchableOpacity>
+      <TouchableOpacity style={styles.presetBack} onPress={onBack}>
+        <PhosphorIcon name="arrow-left" size={16} color="#1B7A43" />
+        <Text style={styles.backTxt}>返回</Text>
+      </TouchableOpacity>
       {presets.length === 0 ? (
         <Text style={styles.emptyPreset}>还没有自定义参数，去"调整参数"里保存一个吧。</Text>
       ) : presets.map((p) => (
         <View key={p.id} style={styles.presetItem}>
           <TouchableOpacity style={styles.presetMain} onPress={() => onApply(p)}>
-            <Text style={styles.presetName}>⭐ {p.name}</Text>
+            <View style={styles.presetName}>
+              <PhosphorIcon name="star" size={15} color="#E8A838" filled />
+              <Text style={styles.presetNameText}>{p.name}</Text>
+            </View>
             <Text style={styles.presetMeta}>{p.filter} · 曝光{p.exposure} · ISO{p.iso}</Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={() => onRename(p)}><Text style={styles.presetAct}>改名</Text></TouchableOpacity>
@@ -336,7 +357,6 @@ const styles = StyleSheet.create({
   focusBox: { position: 'absolute', width: 70, height: 70, borderRadius: 8, borderWidth: 2, borderColor: '#F5C518' },
   topBar: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16 },
   iconBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
-  iconTxt: { color: '#FFF', fontSize: 24, lineHeight: 26 },
   topTitle: { color: '#FFF', fontSize: 14 },
   bottomBar: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' },
   shutter: { width: 74, height: 74, borderRadius: 37, borderWidth: 4, borderColor: '#FFF', alignItems: 'center', justifyContent: 'center' },
@@ -350,7 +370,7 @@ const styles = StyleSheet.create({
   confirmActions: { flexDirection: 'row', gap: 16, marginTop: 24 },
   cancelBtn: { paddingVertical: 14, paddingHorizontal: 30, borderRadius: 12, backgroundColor: '#333' },
   cancelTxt: { color: '#FFF', fontSize: 15 },
-  savePhotoBtn: { paddingVertical: 14, paddingHorizontal: 30, borderRadius: 12, backgroundColor: '#1B7A43' },
+  savePhotoBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 14, paddingHorizontal: 24, borderRadius: 12, backgroundColor: '#1B7A43' },
   savePhotoTxt: { color: '#FFF', fontSize: 15, fontWeight: '600' },
   confirmHint: { color: '#888', fontSize: 11, marginTop: 16 },
   modalMask: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
@@ -361,7 +381,8 @@ const styles = StyleSheet.create({
   sheetBody: { padding: 18 },
   rowBtn: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#F0F0F0' },
   rowBtnText: { fontSize: 15, color: '#333' },
-  arrow: { fontSize: 20, color: '#AAA' },
+  rowBtnLabel: { flex: 1, marginLeft: 10 },
+  sheetClose: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   sectionLabel: { fontSize: 12, color: '#888', marginTop: 18, marginBottom: 10 },
   filterItem: { alignItems: 'center', marginRight: 14 },
   filterSwatch: { width: 52, height: 52, borderRadius: 10, borderWidth: 2, borderColor: 'transparent' },
@@ -377,13 +398,14 @@ const styles = StyleSheet.create({
   tickActive: { backgroundColor: '#1B7A43' },
   tickText: { fontSize: 12, color: '#666' },
   tickTextActive: { color: '#FFF' },
-  saveBtn: { backgroundColor: '#1B7A43', padding: 14, borderRadius: 12, alignItems: 'center', marginTop: 10 },
-  saveBtnText: { color: '#FFF', fontSize: 14, fontWeight: '500' },
-  backTxt: { color: '#1B7A43', fontSize: 14, marginBottom: 12 },
+  saveBtn: { height: 44, marginTop: 10, marginBottom: 0, borderRadius: 12 },
+  presetBack: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 12 },
+  backTxt: { color: '#1B7A43', fontSize: 14 },
   emptyPreset: { fontSize: 13, color: '#999', textAlign: 'center', padding: 30 },
   presetItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F0F0F0' },
   presetMain: { flex: 1 },
-  presetName: { fontSize: 14, color: '#333' },
+  presetName: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  presetNameText: { fontSize: 14, color: '#333' },
   presetMeta: { fontSize: 11, color: '#999', marginTop: 3 },
   presetAct: { fontSize: 12, color: '#1B7A43', marginLeft: 8 },
 });

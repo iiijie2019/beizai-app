@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAppStore } from '../../src/store/useAppStore';
+import PhosphorIcon from '../../src/components/PhosphorIcon';
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -12,21 +13,21 @@ export default function SettingsScreen() {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>账号</Text>
         <TouchableOpacity style={styles.row} onPress={() => router.push('/settings/profile')}>
-          <Text style={styles.rowText}>修改个人资料</Text><Text style={styles.arrow}>›</Text>
+          <Text style={styles.rowText}>修改个人资料</Text><PhosphorIcon name="caret-right" size={16} color="#AAA" />
         </TouchableOpacity>
       </View>
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>通用</Text>
         <TouchableOpacity style={styles.row} onPress={() => Alert.alert('提示', '清除数据功能将在后续版本开放')}>
-          <Text style={styles.rowText}>清除本地数据</Text><Text style={styles.arrow}>›</Text>
+          <Text style={styles.rowText}>清除本地数据</Text><PhosphorIcon name="caret-right" size={16} color="#AAA" />
         </TouchableOpacity>
       </View>
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>关于</Text>
         <TouchableOpacity style={styles.row} onPress={() => router.push('/settings/about')}>
-          <Text style={styles.rowText}>关于背仔熊</Text><Text style={styles.arrow}>›</Text>
+          <Text style={styles.rowText}>关于背仔熊</Text><PhosphorIcon name="caret-right" size={16} color="#AAA" />
         </TouchableOpacity>
       </View>
     </ScrollView>
