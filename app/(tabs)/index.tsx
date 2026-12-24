@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity,
-  KeyboardAvoidingView, Platform, ActivityIndicator, Image,
+  View, Text, StyleSheet, ScrollView, TextInput,
+  Keyboard, KeyboardAvoidingView, Platform, ActivityIndicator, Image,
 } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -37,6 +37,18 @@ export default function HomeScreen() {
     const timer = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
     return () => clearTimeout(timer);
   }, [messages.length, loading]);
+
+  // 键盘弹起会压缩 ScrollView 可视高度，必须重新滚到底部，
+  // 否则最新的消息气泡会被输入栏/键盘遮住
+  useEffect(() => {
+    const scrollToBottom = () => {
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: false }), 280);
+    };
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const sub = Keyboard.addListener(showEvent, scrollToBottom);
+    return () => sub.remove();
+  }, []);
 
   const send = async (overrideInput?: string, options?: { skipUserMessage?: boolean }) => {
     if (sendingRef.current || loading) return;
@@ -196,6 +208,7 @@ export default function HomeScreen() {
           style={styles.input}
           value={input}
           onChangeText={setInput}
+          onFocus={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 220)}
           placeholder="说点什么，比如：想去云南玩5天"
           placeholderTextColor="#AAA"
           multiline
@@ -225,7 +238,7 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 16, fontWeight: '600', color: '#1B7A43' },
   headerSub: { fontSize: 12, color: '#999', marginTop: 2 },
   chat: { flex: 1 },
-  chatContent: { padding: 14, paddingBottom: 20 },
+  chatContent: { padding: 14, paddingBottom: 28 },
   empty: { padding: 30, alignItems: 'center', marginTop: 40 },
   emptyIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#E6F4EA', alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
   emptyTitle: { fontSize: 18, fontWeight: '600', color: '#333', marginBottom: 10 },
